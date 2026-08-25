@@ -18,8 +18,8 @@ EFI_SHELL="${EFI_SHELL:-}"
 SETUP_VAR="${SETUP_VAR:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
-    --shell) EFI_SHELL="${2:-}"; shift 2 ;;
-    --setup-var) SETUP_VAR="${2:-}"; shift 2 ;;
+    --shell) [ $# -ge 2 ] || { echo "ERROR: --shell needs a value" >&2; exit 1; }; EFI_SHELL="${2:-}"; shift 2 ;;
+    --setup-var) [ $# -ge 2 ] || { echo "ERROR: --setup-var needs a value" >&2; exit 1; }; SETUP_VAR="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) shift ;;
   esac
@@ -51,8 +51,8 @@ if [ "$(lsblk -dno TYPE "$DEV" 2>/dev/null)" != "disk" ]; then
   echo "ERROR: $DEV is not a whole disk (partitions not allowed) — refusing." >&2
   exit 1
 fi
-if findmnt -n "$DEV" >/dev/null 2>&1; then
-  echo "ERROR: $DEV is mounted — unmount it first, refusing." >&2
+if lsblk -no MOUNTPOINTS "$DEV" 2>/dev/null | grep -q .; then
+  echo "ERROR: $DEV (or one of its partitions) is mounted — unmount first, refusing." >&2
   exit 1
 fi
 [ -n "$EFI_SHELL" ] && [ -f "$EFI_SHELL" ] || { echo "ERROR: UEFI shell binary not found (--shell / EFI_SHELL). Download e.g. TianoCore EDK2 Shell.efi first." >&2; exit 1; }
